@@ -1,0 +1,32 @@
+name: smartcampus
+
+services:
+  api:
+    image: ticket-service:1.0.0
+    ports:
+      - "8000:5000"              # host 8000 -> container 5000
+    environment:
+      DB_HOST: db                # Compose service name, not localhost
+      DB_NAME: campus
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:                            # no "ports": reachable only inside the Compose network
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d campus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
